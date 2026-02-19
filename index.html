@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HEALTHGUARD Nova — Remote Health Monitoring</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar" aria-label="Primary">
+    <div class="brand">
+      <div class="logo">HG</div>
+      <div class="brand-text">
+        <strong>HEALTHGUARD</strong>
+        <small>Nova</small>
+      </div>
+    </div>
+    <nav class="side-nav">
+      <button class="nav-item active" data-target="dash"><span>🏠</span><em>Dashboard</em></button>
+      <button class="nav-item" data-target="patient"><span>👤</span><em>Patient</em></button>
+      <button class="nav-item" data-target="doctor"><span>⚕️</span><em>Doctor</em></button>
+      <button class="nav-item" data-target="care"><span>🤝</span><em>Caregiver</em></button>
+      <button class="nav-item" data-target="settings"><span>⚙️</span><em>Settings</em></button>
+    </nav>
+    <footer class="side-foot">v1.0 • Prototype</footer>
+  </aside>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="search">
+        <input type="search" placeholder="Search patients, meds, alerts…" aria-label="Search"/>
+      </div>
+      <div class="actions">
+        <button id="themeToggle" class="chip" title="Toggle theme" aria-pressed="false">🌓 Theme</button>
+        <button id="rtlToggle" class="chip" title="Toggle RTL">⇄ RTL</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- DASHBOARD -->
+      <section id="dash" class="view active" aria-labelledby="dashTab">
+        <div class="grid-3">
+          <div class="kpi card glass">
+            <h3>Today Readings</h3>
+            <div class="kpi-val" id="kpiReadings">0</div>
+            <p class="muted"># of vitals submitted</p>
+          </div>
+          <div class="kpi card glass">
+            <h3>Active Alerts</h3>
+            <div class="kpi-val warn" id="kpiAlerts">0</div>
+            <p class="muted">Unresolved alerts</p>
+          </div>
+          <div class="kpi card glass">
+            <h3>Medication Doses</h3>
+            <div class="kpi-val" id="kpiDoses">0</div>
+            <p class="muted">Taken today</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card glass">
+            <div class="card-head">
+              <h2>Heart Rate — Last 12</h2>
+              <div class="legend"><span class="dot"></span> bpm</div>
+            </div>
+            <canvas id="hrChart" width="700" height="300" aria-label="Heart rate chart"></canvas>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head">
+              <h2>Alerts</h2>
+              <button id="resolveAllBtn" class="btn subtle">Resolve all</button>
+            </div>
+            <ul id="alertList" class="list alerts"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- PATIENT -->
+      <section id="patient" class="view" aria-labelledby="patientTab">
+        <div class="grid-2">
+          <div class="card glass">
+            <h2>Record Vital</h2>
+            <form id="vitalForm" class="form">
+              <div class="row">
+                <label for="vType">Type</label>
+                <select id="vType" required>
+                  <option value="heart_rate">Heart Rate (bpm)</option>
+                  <option value="bp_systolic">Systolic BP (mmHg)</option>
+                  <option value="bp_diastolic">Diastolic BP (mmHg)</option>
+                  <option value="glucose">Glucose (mg/dL)</option>
+                  <option value="temperature">Temperature (°C)</option>
+                </select>
+              </div>
+              <div class="row">
+                <label for="vValue">Value</label>
+                <input id="vValue" type="number" step="0.1" placeholder="e.g., 86" required/>
+              </div>
+              <button class="btn primary" type="submit">Save Reading</button>
+            </form>
+            <p class="muted">Thresholds are checked automatically; alerts will be raised if out of range.</p>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head">
+              <h2>Medications</h2>
+              <button id="addMedBtn" class="btn accent">+ Add</button>
+            </div>
+            <ul id="medList" class="list meds"></ul>
+          </div>
+        </div>
+
+        <div class="card glass">
+          <div class="card-head">
+            <h2>Message Doctor</h2>
+            <button id="clearMessages" class="btn subtle">Clear</button>
+          </div>
+          <ul id="msgThread" class="list thread"></ul>
+          <form id="msgForm" class="form-inline">
+            <input id="msgInput" placeholder="Type a message…" aria-label="Message doctor"/>
+            <button class="btn primary">Send</button>
+          </form>
+        </div>
+
+        <div class="card glass danger">
+          <div class="card-head">
+            <h2>Emergency</h2>
+          </div>
+          <p>If you feel unwell, press SOS to notify caregiver and doctor immediately.</p>
+          <button id="sosBtn" class="btn danger large">🆘 SOS</button>
+        </div>
+      </section>
+
+      <!-- DOCTOR -->
+      <section id="doctor" class="view">
+        <div class="grid-2">
+          <div class="card glass">
+            <h2>Patients</h2>
+            <ul id="patientList" class="list selectable"></ul>
+          </div>
+          <div class="card glass">
+            <h2>Thresholds</h2>
+            <form id="thForm" class="form compact">
+              <div class="grid-3-sm">
+                <label>HR min<input id="th_hr_min" type="number"/></label>
+                <label>HR max<input id="th_hr_max" type="number"/></label>
+                <label>SYS min<input id="th_sys_min" type="number"/></label>
+                <label>SYS max<input id="th_sys_max" type="number"/></label>
+                <label>DIA min<input id="th_dia_min" type="number"/></label>
+                <label>DIA max<input id="th_dia_max" type="number"/></label>
+                <label>GLU min<input id="th_glu_min" type="number"/></label>
+                <label>GLU max<input id="th_glu_max" type="number"/></label>
+                <label>TEMP min<input id="th_temp_min" type="number" step="0.1"/></label>
+                <label>TEMP max<input id="th_temp_max" type="number" step="0.1"/></label>
+              </div>
+              <button class="btn primary">Save</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card glass">
+            <h2>All Alerts</h2>
+            <ul id="doctorAlerts" class="list alerts"></ul>
+          </div>
+          <div class="card glass">
+            <h2>Write to Patient</h2>
+            <ul id="doctorThread" class="list thread"></ul>
+            <form id="doctorMsgForm" class="form-inline">
+              <input id="doctorMsgInput" placeholder="Type a message to patient…"/>
+              <button class="btn primary">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- CAREGIVER -->
+      <section id="care" class="view">
+        <div class="grid-3">
+          <div class="card glass">
+            <h2>Care Summary</h2>
+            <ul id="careSummary" class="list"></ul>
+          </div>
+          <div class="card glass">
+            <h2>Medication Oversight</h2>
+            <ul id="careMedList" class="list"></ul>
+          </div>
+          <div class="card glass">
+            <h2>Alerts Feed</h2>
+            <ul id="careAlerts" class="list alerts"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="settings" class="view">
+        <div class="card glass">
+          <h2>Preferences</h2>
+          <div class="pref">
+            <label><input type="checkbox" id="prefHaptics"/> Enable subtle vibration (where supported)</label>
+          </div>
+          <div class="pref">
+            <label><input type="checkbox" id="prefLargeText"/> Large text</label>
+          </div>
+          <p class="muted">Preferences are stored locally in your browser.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Medication Modal -->
+  <dialog id="medModal" aria-labelledby="medTitle">
+    <form id="medForm" method="dialog" class="form">
+      <h3 id="medTitle">Add Medication</h3>
+      <label>Name<input id="medName" required placeholder="e.g., Metformin"/></label>
+      <label>Dose<input id="medDose" required placeholder="e.g., 500 mg"/></label>
+      <label>Times (24h, comma separated)<input id="medTimes" required placeholder="08:00, 20:00"/></label>
+      <menu class="dialog-actions">
+        <button value="cancel" class="btn subtle">Cancel</button>
+        <button value="default" class="btn accent">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <div id="liveRegion" class="sr-only" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
